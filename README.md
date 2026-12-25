@@ -28,3 +28,40 @@ Works in both renderers, and rebuilds live if you flip ComfyUI's
 needed) — same renderer-switch handling Pixaroma's own nodes use. Classic
 paints the circle on the node's own canvas; Nodes 2.0 gets an inline-SVG
 DOM widget instead, since that renderer never calls `onDrawForeground`.
+
+## Cover Switch (singer + style)
+
+`OneDudeAI_CoverSwitch` sits between an ABC score (SheetSage2 or a score box) and ACE Music Flash Generate Music or
+YuE2 Generate Music. Pick the model, a singer, a style and a vocal style; it moves the vocal line an octave or the whole
+song to another key without changing the melody, simplifies or removes chord names, and writes the description and the
+lyric sheet in the picked model's form: sentences and tags with a note after a dash for ACE Music Flash, one comma line
+and plain tags for YuE2. A stanza's note follows the song: the level Section Lyrics measured for it (quiet, medium,
+loud) picks what the style's band plays and how the voice sings there.
+Outputs: `abc`, `caption`, `lyrics` (the picked model's form), `seconds`, `report`, `yue2_abc`, `yue2_style`,
+`yue2_lyrics`, `name` (song and style, for the file name), `model` (for Engine Pick).
+
+## Section Lyrics (words of the picked part)
+
+`OneDudeAI_SectionLyrics` takes the `audio` output of Load Audio Pixaroma and gives back the words sung inside the
+window picked there. It reads the loader's file and start point from the queued prompt, the artist and title from the
+file's tags (or its name, or the node's two boxes; `auto` means read them from the file), finds time-stamped lyrics on
+[lrclib.net](https://lrclib.net) and keeps the lines between the section's start and end. It marks each stanza
+`[Verse]` or `[Chorus]` (two lines in a row that come back together) with its level measured on the recording, and
+puts `[Intro]`, `[Interlude]` or `[Outro]` where nobody sings for long. Nothing found, or mode `My own lyrics`: the
+text wired into `own_lyrics` goes out. It needs the internet; only the artist and the title are sent.
+Outputs: `lyrics`, `report`, `song` (artist and title, for a file name). Tests: `python tests/test_lyrics_section.py`.
+
+## Engine Pick (runs the picked model)
+
+`OneDudeAI_EnginePick` takes Cover Switch's `model` output and the decoded audio of both chains (`ace`, `yue2`), and
+passes on the picked one. Its audio inputs are lazy, so only the picked model's chain runs.
+
+## Workflow
+
+`workflows/OneDudeAI_ABC123.json`: a song, or a part of one, turned into a cover by another singer in another style
+with ACE Music Flash or YuE2. It also needs ComfyUI-Pixaroma and ComfyUI-VideoHelperSuite. YuE2 and SheetSage2 are
+licensed CC BY-NC 4.0 (non-commercial).
+
+Transposing is ACE Music's own code: `ace_transpose.py` is copied unchanged from
+[ACE-Music-V1-Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) (`acemusic/cover/transpose.py`), Apache-2.0,
+see `ace_transpose.LICENSE.txt`. Tests: `python tests/test_cover_switch.py`.
